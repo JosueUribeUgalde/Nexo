@@ -1,0 +1,116 @@
+.ventas-page {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.ventas-page__products {
+  flex: 1;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-heading);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.product-card:hover {
+  border-color: var(--color-primary-border);
+  box-shadow: var(--color-shadow);
+}
+
+.product-card__name {
+  font-weight: 600;
+}
+
+.product-card__price {
+  color: var(--color-primary);
+}
+
+.ventas-page__cart {
+  width: 300px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--color-bg-elevated);
+}
+
+.cart-empty {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.cart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cart-item__info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.cart-item__subtotal {
+  color: var(--color-text-muted);
+}
+
+.cart-item__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-item__controls button {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  color: var(--color-text-heading);
+}
+
+.cart-item__remove {
+  margin-left: auto;
+  color: var(--color-danger);
+  border-color: transparent !important;
+}
+
+.cart-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: 18px;
+  color: var(--color-text-heading);
+}

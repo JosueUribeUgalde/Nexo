@@ -1,0 +1,68 @@
+/*
+ * Paleta de colores centralizada.
+ * Toda la app debe consumir colores a través de estas variables CSS
+ * (var(--color-...)) en lugar de valores hexadecimales sueltos, para
+ * poder escalar o cambiar de tema en el futuro modificando solo este archivo.
+ */
+:root {
+  /* Marca / acento principal */
+  --color-primary: #aa3bff;
+  --color-primary-hover: #9429e6;
+  --color-primary-bg: rgba(170, 59, 255, 0.1);
+  --color-primary-border: rgba(170, 59, 255, 0.5);
+
+  /* Estados semánticos (éxito, advertencia, error, info) */
+  --color-success: #16a34a;
+  --color-success-bg: rgba(22, 163, 74, 0.1);
+  --color-warning: #d97706;
+  --color-warning-bg: rgba(217, 119, 6, 0.1);
+  --color-danger: #dc2626;
+  --color-danger-bg: rgba(220, 38, 38, 0.1);
+  --color-info: #0ea5e9;
+  --color-info-bg: rgba(14, 165, 233, 0.1);
+
+  /* Texto */
+  --color-text: #6b6375;
+  --color-text-heading: #08060d;
+  --color-text-muted: #9a92a3;
+  --color-text-on-primary: #ffffff;
+
+  /* Fondos y superficies */
+  --color-bg: #ffffff;
+  --color-bg-elevated: #f8f7fa;
+  --color-border: #e5e4e7;
+
+  /* Sombra */
+  --color-shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #c084fc;
+    --color-primary-hover: #d8b4fe;
+    --color-primary-bg: rgba(192, 132, 252, 0.15);
+    --color-primary-border: rgba(192, 132, 252, 0.5);
+
+    --color-success: #4ade80;
+    --color-success-bg: rgba(74, 222, 128, 0.15);
+    --color-warning: #fbbf24;
+    --color-warning-bg: rgba(251, 191, 36, 0.15);
+    --color-danger: #f87171;
+    --color-danger-bg: rgba(248, 113, 113, 0.15);
+    --color-info: #38bdf8;
+    --color-info-bg: rgba(56, 189, 248, 0.15);
+
+    --color-text: #9ca3af;
+    --color-text-heading: #f3f4f6;
+    --color-text-muted: #6b7280;
+    --color-text-on-primary: #16171d;
+
+    --color-bg: #16171d;
+    --color-bg-elevated: #1f2028;
+    --color-border: #2e303a;
+
+    --color-shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+}
