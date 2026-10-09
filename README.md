@@ -19,60 +19,43 @@ You can also try [the experimental native React Compiler support in plugin-react
 If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
 ```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+# NexoPOS
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Punto de venta progresivo con persistencia local. El catálogo, las ventas y la configuración del impuesto se guardan en IndexedDB mediante Dexie; una venta puede registrarse sin conexión después de cargar la aplicación.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Desarrollo
 
+Requisitos: Node.js compatible con la versión instalada de Vite y npm.
+
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Validaciones disponibles:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run lint
+npm run build
+npm run preview
 ```
+
+La PWA se genera con el build de producción. La instalación y el service worker requieren HTTPS o `localhost`; primero hay que abrir la aplicación con conexión para cachear su shell.
+
+## Funciones actuales
+
+- Búsqueda de productos por nombre y SKU, filtros de categoría y escáner USB tipo teclado.
+- Catálogo local: alta, edición, stock, precio, costo y desactivación de productos.
+- Carrito con cantidad, descuentos por artículo y por venta, e impuesto configurable (16% inicial).
+- Cobro en efectivo, tarjeta o transferencia; cálculo de cambio para efectivo.
+- Registro local atómico de la venta y descuento de existencias; estado inicial `pending_sync`.
+- Historial local con filtros por fecha, método de pago y estado de sincronización.
+- Comprobante imprimible o guardable como PDF desde el diálogo de impresión del navegador.
+- Indicador global de conexión, manifest instalable y caché del shell de la aplicación.
+
+## Límites actuales
+
+La sincronización con Supabase, autenticación, sincronización de cambios de inventario, escáner de cámara y control de turnos de caja todavía no están implementados. Las ventas quedan en IndexedDB con estado pendiente y permanecen allí tras recargar. El lector USB funciona como entrada de texto si termina cada lectura con Enter.
+
+Para probar una venta: agrega productos, selecciona método de pago, completa el cobro y revisa el comprobante. En `/historial` puedes verificar que quedó registrada y pendiente. La base local se conserva en el navegador, por lo que borrar sus datos elimina las ventas que aún no se hayan sincronizado.
+    extends: [
