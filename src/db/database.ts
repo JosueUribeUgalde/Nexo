@@ -31,7 +31,7 @@ const initialProducts: Product[] = [
 
 export async function initializeDatabase(): Promise<Product[]> {
   await database.open()
-  if (await database.products.count() === 0) {
+  if (import.meta.env.VITE_SEED_DEMO === 'true' && await database.products.count() === 0) {
     await database.products.bulkAdd(initialProducts)
   }
   if (!(await database.settings.get('taxRate'))) {

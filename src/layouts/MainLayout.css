@@ -80,6 +80,12 @@
 
 .network-status--offline { color: var(--color-warning); }
 
+.sync-button { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; color: var(--color-primary); background: transparent; border: 0; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+.sync-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.app-sidebar__logout { margin-top: auto; display: flex; align-items: center; gap: 8px; background: transparent; border: 0; font: inherit; cursor: pointer; text-align: left; }
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 @media (max-width: 768px) {
   .app-shell {
     flex-direction: column;

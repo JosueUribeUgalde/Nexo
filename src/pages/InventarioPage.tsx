@@ -87,6 +87,7 @@ function InventarioPage() {
         stock: Math.floor(stock),
         active: editing?.active ?? true,
         updatedAt: new Date().toISOString(),
+        dirty: true,
       }
       await database.products.put(product)
       await loadProducts()
@@ -98,7 +99,7 @@ function InventarioPage() {
 
   async function toggleProduct(product: Product) {
     try {
-      await database.products.update(product.id, { active: !product.active, updatedAt: new Date().toISOString() })
+      await database.products.update(product.id, { active: !product.active, updatedAt: new Date().toISOString(), dirty: true })
       await loadProducts()
     } catch {
       setError('No se pudo actualizar el estado del producto.')

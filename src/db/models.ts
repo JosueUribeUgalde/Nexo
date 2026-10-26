@@ -16,6 +16,8 @@ export interface Product {
   stock: number
   active: boolean
   updatedAt: string
+  /** Cambio manual local aún no enviado a Supabase. */
+  dirty?: boolean
 }
 
 export interface SaleItem {

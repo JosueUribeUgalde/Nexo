@@ -1,0 +1,11 @@
+.login-page { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; background: var(--color-bg-elevated); }
+.login-card small { color: var(--color-text-muted); font-size: 12px; text-align: center; }
+.pin-setup { display: flex; gap: 6px; padding: 8px; }
+.pin-setup input { min-width: 0; flex: 1; padding: 6px; border: 1px solid var(--color-border); border-radius: 4px; }
+.login-card { width: min(100%, 380px); display: flex; flex-direction: column; gap: 14px; padding: 28px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; box-sizing: border-box; }
+.login-card h1 { margin: 0; color: var(--color-primary); font-size: 28px; }
+.login-card p { color: var(--color-text-muted); font-size: 13px; }
+.login-card label { display: flex; flex-direction: column; gap: 6px; color: var(--color-text); font-size: 12px; font-weight: 650; }
+.login-card input { min-height: 48px; padding: 0 12px; color: var(--color-text-heading); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 5px; font: inherit; font-size: 14px; }
+.login-card button { min-height: 48px; color: white; background: var(--color-primary); border: 0; border-radius: 5px; font: inherit; font-weight: 700; cursor: pointer; }
+.login-card button:disabled { opacity: 0.5; cursor: not-allowed; }
