@@ -1,6 +1,7 @@
-// Acceso local sin internet: perfil + PIN (hash PBKDF2) guardado en el dispositivo.
-const KEY = 'nexopos.localAccess'
-const UNLOCK_KEY = 'nexopos.localUnlocked'
+// Acceso local sin internet: perfiles (uno por cuenta) con PIN hasheado con PBKDF2.
+const KEY = 'nexopos.localProfiles'
+const LEGACY_KEY = 'nexopos.localAccess'
+const UNLOCK_KEY = 'nexopos.localUnlockedUser'
 export const GRACE_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -25,52 +26,58 @@ async function hashPin(pin: string, salt: string) {
   return toHex(bits)
 }
 
-export function getLocalProfile(): LocalProfile | null {
+function readProfiles(): Record<string, LocalProfile> {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as LocalProfile) : null
+    if (raw) return JSON.parse(raw) as Record<string, LocalProfile>
+    const legacy = localStorage.getItem(LEGACY_KEY)
+    if (legacy) {
+      const profile = JSON.parse(legacy) as LocalProfile
+      return { [profile.userId]: profile }
+    }
   } catch {
-    return null
+    // almacenamiento corrupto: se ignora
   }
+  return {}
 }
 
-function saveProfile(profile: LocalProfile) {
-  localStorage.setItem(KEY, JSON.stringify(profile))
+function writeProfiles(profiles: Record<string, LocalProfile>) {
+  localStorage.setItem(KEY, JSON.stringify(profiles))
 }
 
-/** Registra que el usuario validó con el servidor ahora (reinicia el periodo de gracia). */
+export const getProfiles = (): LocalProfile[] => Object.values(readProfiles())
+export const getPinProfiles = (): LocalProfile[] => getProfiles().filter((profile) => profile.pinHash)
+export const getLocalProfile = (userId: string): LocalProfile | null => readProfiles()[userId] ?? null
+export const hasLocalPin = (userId: string) => Boolean(getLocalProfile(userId)?.pinHash)
+
+/** Registra que la cuenta validó con el servidor ahora (reinicia el periodo de gracia). */
 export function touchOnline(userId: string, email: string) {
-  const current = getLocalProfile()
-  const keep = current && current.userId === userId ? current : undefined
-  saveProfile({ ...keep, userId, email, lastOnlineAt: Date.now() })
+  const profiles = readProfiles()
+  writeProfiles({ ...profiles, [userId]: { ...profiles[userId], userId, email, lastOnlineAt: Date.now() } })
 }
 
-export async function setLocalPin(pin: string) {
-  const profile = getLocalProfile()
+export async function setLocalPin(userId: string, pin: string) {
+  const profiles = readProfiles()
+  const profile = profiles[userId]
   if (!profile) throw new Error('Inicia sesión con internet antes de crear un PIN.')
   const pinSalt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer)
-  saveProfile({ ...profile, pinSalt, pinHash: await hashPin(pin, pinSalt) })
+  writeProfiles({ ...profiles, [userId]: { ...profile, pinSalt, pinHash: await hashPin(pin, pinSalt) } })
 }
 
-export function hasLocalPin() {
-  return Boolean(getLocalProfile()?.pinHash)
-}
-
-export function graceDaysLeft() {
-  const profile = getLocalProfile()
-  if (!profile) return 0
+export function graceDaysLeft(profile: LocalProfile) {
   return Math.max(0, Math.ceil(GRACE_DAYS - (Date.now() - profile.lastOnlineAt) / DAY_MS))
 }
 
 export type PinResult = 'ok' | 'wrong' | 'expired' | 'none'
 
-export async function verifyLocalPin(pin: string): Promise<PinResult> {
-  const profile = getLocalProfile()
+export async function verifyLocalPin(userId: string, pin: string): Promise<PinResult> {
+  const profile = getLocalProfile(userId)
   if (!profile?.pinHash || !profile.pinSalt) return 'none'
-  if (graceDaysLeft() <= 0) return 'expired'
+  if (graceDaysLeft(profile) <= 0) return 'expired'
   return (await hashPin(pin, profile.pinSalt)) === profile.pinHash ? 'ok' : 'wrong'
 }
 
-export const isLocallyUnlocked = () => sessionStorage.getItem(UNLOCK_KEY) === '1'
-export const setLocallyUnlocked = (value: boolean) =>
-  value ? sessionStorage.setItem(UNLOCK_KEY, '1') : sessionStorage.removeItem(UNLOCK_KEY)
+/** Id de la cuenta desbloqueada localmente en esta pestaña, o null. */
+export const getLocalUnlockedUser = () => sessionStorage.getItem(UNLOCK_KEY)
+export const setLocalUnlockedUser = (userId: string | null) =>
+  userId ? sessionStorage.setItem(UNLOCK_KEY, userId) : sessionStorage.removeItem(UNLOCK_KEY)

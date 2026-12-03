@@ -4,7 +4,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useSession } from '../hooks/useSession'
 import { useSync } from '../hooks/useSync'
 import { supabase } from '../lib/supabase'
-import { hasLocalPin, setLocalPin } from '../lib/localAccess'
+import { hasLocalPin, setLocalPin, verifyLocalPin } from '../lib/localAccess'
+import { setActiveUser } from '../db/database'
 import LoginPage from '../pages/LoginPage'
 import './MainLayout.css'
 
@@ -20,17 +21,23 @@ const navItems = [
  */
 function MainLayout() {
   const [isOnline, setIsOnline] = useState(navigator.onLine)
-  const { session, ready, localUnlocked, unlockLocal, lock } = useSession()
+  const { session, ready, localUnlocked, unlockLocal, lock, recovery, finishRecovery } = useSession()
   const [pinDraft, setPinDraft] = useState('')
+  const [currentPin, setCurrentPin] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [pinMsg, setPinMsg] = useState('')
-  const hasAccess = Boolean(session) || localUnlocked
+  const activeUserId = session?.user.id ?? localUnlocked
+  const hasAccess = Boolean(activeUserId)
   const { syncing, error: syncError, run: runSync } = useSync(Boolean(supabase && session))
 
   async function savePin() {
+    if (!activeUserId) return
     if (!/^\d{4,8}$/.test(pinDraft)) return setPinMsg('El PIN debe tener de 4 a 8 dígitos.')
-    await setLocalPin(pinDraft)
+    // Sin sesión en línea, cambiar el PIN exige el actual.
+    if (!session && (await verifyLocalPin(activeUserId, currentPin)) !== 'ok') return setPinMsg('El PIN actual es incorrecto.')
+    await setLocalPin(activeUserId, pinDraft)
     setPinDraft('')
+    setCurrentPin('')
     setShowPin(false)
     setPinMsg('PIN guardado')
   }
@@ -51,10 +58,16 @@ function MainLayout() {
   }, [])
 
   if (!ready) return null
-  if (supabase && !hasAccess) return <LoginPage onLocalUnlock={unlockLocal} />
+  if (supabase && (recovery || !hasAccess)) {
+    return <LoginPage onLocalUnlock={unlockLocal} onRecoveryDone={finishRecovery} recovery={recovery} />
+  }
+
+  // La base local cambia con la cuenta activa antes de renderizar las páginas.
+  setActiveUser(supabase ? activeUserId : null)
+  const userHasPin = activeUserId ? hasLocalPin(activeUserId) : true
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" key={activeUserId ?? 'local'}>
       <aside className="app-sidebar">
         <div className="app-sidebar__brand">NexoPOS</div>
         <nav className="app-sidebar__nav">
@@ -71,14 +84,16 @@ function MainLayout() {
             </NavLink>
           ))}
         </nav>
-        {supabase && session && (
+        {supabase && activeUserId && (
           <button className="app-sidebar__link" onClick={() => setShowPin((value) => !value)} title={pinMsg} type="button">
-            {hasLocalPin() ? 'Cambiar PIN offline' : 'Crear PIN offline'}
+            {userHasPin ? 'Cambiar PIN offline' : 'Crear PIN offline'}
           </button>
         )}
+        {!userHasPin && !showPin && <small className="app-sidebar__hint">Crea un PIN para poder entrar sin internet.</small>}
         {showPin && (
           <div className="pin-setup">
-            <input inputMode="numeric" maxLength={8} onChange={(event) => setPinDraft(event.target.value)} placeholder="4-8 dígitos" type="password" value={pinDraft} />
+            {!session && <input inputMode="numeric" maxLength={8} onChange={(event) => setCurrentPin(event.target.value)} placeholder="PIN actual" type="password" value={currentPin} />}
+            <input inputMode="numeric" maxLength={8} onChange={(event) => setPinDraft(event.target.value)} placeholder="Nuevo PIN (4-8 dígitos)" type="password" value={pinDraft} />
             <button onClick={() => void savePin()} type="button">OK</button>
           </div>
         )}

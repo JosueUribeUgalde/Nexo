@@ -6,8 +6,8 @@ class NexoDatabase extends Dexie {
   sales!: Table<Sale, string>
   settings!: Table<AppSetting, string>
 
-  constructor() {
-    super('nexopos')
+  constructor(name: string) {
+    super(name)
     this.version(1).stores({
       products: 'id, sku, name, category',
       sales: 'id, createdAt, syncStatus, paymentMethod',
@@ -16,7 +16,47 @@ class NexoDatabase extends Dexie {
   }
 }
 
-export const database = new NexoDatabase()
+const LEGACY_DB = 'nexopos'
+const LEGACY_CLAIMED_KEY = 'nexopos.legacyClaimedBy'
+
+let activeUserId: string | null = null
+let current = new NexoDatabase(LEGACY_DB)
+
+/** Cada cuenta tiene su propia base IndexedDB; se cambia antes de renderizar las páginas. */
+export function setActiveUser(userId: string | null) {
+  if (userId === activeUserId) return
+  activeUserId = userId
+  current = new NexoDatabase(userId ? `${LEGACY_DB}-${userId}` : LEGACY_DB)
+}
+
+// Proxy para que el resto del código siga usando `database.products`, etc.
+export const database = new Proxy({} as NexoDatabase, {
+  get(_target, prop) {
+    const value = Reflect.get(current, prop)
+    return typeof value === 'function' ? value.bind(current) : value
+  },
+})
+
+/** La primera cuenta en entrar adopta los datos de la base antigua compartida (una sola vez). */
+async function claimLegacyData() {
+  if (!activeUserId || localStorage.getItem(LEGACY_CLAIMED_KEY)) return
+  localStorage.setItem(LEGACY_CLAIMED_KEY, activeUserId)
+  if (!(await Dexie.exists(LEGACY_DB))) return
+  const legacy = new Dexie(LEGACY_DB)
+  try {
+    await legacy.open()
+    const read = async <T,>(table: string) => (legacy.tables.some((t) => t.name === table) ? ((await legacy.table(table).toArray()) as T[]) : [])
+    const [products, sales, settings] = await Promise.all([read<Product>('products'), read<Sale>('sales'), read<AppSetting>('settings')])
+    await current.open()
+    await current.transaction('rw', current.products, current.sales, current.settings, async () => {
+      await current.products.bulkPut(products.map((product) => ({ ...product, dirty: true })))
+      await current.sales.bulkPut(sales)
+      await current.settings.bulkPut(settings)
+    })
+  } finally {
+    legacy.close()
+  }
+}
 
 const initialProducts: Product[] = [
   { id: 'prod-001', sku: '75010001', name: 'Café de la casa', category: 'Bebidas', price: 42, cost: 18, stock: 24, active: true, updatedAt: '2026-10-09T08:00:00.000Z' },
@@ -31,6 +71,7 @@ const initialProducts: Product[] = [
 
 export async function initializeDatabase(): Promise<Product[]> {
   await database.open()
+  await claimLegacyData()
   if (import.meta.env.VITE_SEED_DEMO === 'true' && await database.products.count() === 0) {
     await database.products.bulkAdd(initialProducts)
   }

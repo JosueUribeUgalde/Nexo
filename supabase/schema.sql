@@ -48,12 +48,25 @@ create trigger sales_apply_stock after insert on public.sales
 alter table public.products enable row level security;
 alter table public.sales enable row level security;
 
-create policy "products_authenticated_all" on public.products
-  for all to authenticated using (true) with check (true);
+-- Aislamiento por cuenta: cada usuario solo ve y modifica sus propios datos.
+alter table public.products add column if not exists user_id uuid default auth.uid() references auth.users(id);
+alter table public.products drop constraint if exists products_sku_key;
+create unique index if not exists products_user_sku_idx on public.products (user_id, sku);
+-- Filas antiguas sin dueño quedan ocultas; asígnalas con:
+--   update public.products set user_id = '<uuid del usuario>' where user_id is null;
 
-create policy "sales_authenticated_select" on public.sales
-  for select to authenticated using (true);
-create policy "sales_authenticated_insert" on public.sales
+drop policy if exists "products_authenticated_all" on public.products;
+drop policy if exists "products_owner_all" on public.products;
+create policy "products_owner_all" on public.products
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "sales_authenticated_select" on public.sales;
+drop policy if exists "sales_owner_select" on public.sales;
+create policy "sales_owner_select" on public.sales
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "sales_authenticated_insert" on public.sales;
+drop policy if exists "sales_owner_insert" on public.sales;
+create policy "sales_owner_insert" on public.sales
   for insert to authenticated with check (user_id = auth.uid());
 
 -- Sin estos permisos PostgREST responde "permission denied for table".
