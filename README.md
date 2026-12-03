@@ -1,61 +1,118 @@
-# React + TypeScript + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
 # NexoPOS
 
-Punto de venta progresivo con persistencia local. El catálogo, las ventas y la configuración del impuesto se guardan en IndexedDB mediante Dexie; una venta puede registrarse sin conexión después de cargar la aplicación.
+Punto de venta **offline-first** para comercios pequeños. Funciona sin internet, guarda todo en el equipo y sincroniza con la nube cuando hay conexión.
 
-## Desarrollo
+![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
+![React](https://img.shields.io/badge/React-19-61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)
+![PWA](https://img.shields.io/badge/PWA-instalable-5a0fc8)
 
-Requisitos: Node.js compatible con la versión instalada de Vite y npm.
+## Capturas
+
+![Pantalla de ventas](docs/ventas.png)
+
+| Inventario | Historial de ventas |
+|---|---|
+| ![Inventario](docs/inventario.png) | ![Historial](docs/historial.png) |
+
+## Características
+
+**Ventas**
+- Búsqueda por nombre o SKU, filtros por categoría y lector USB (tipo teclado).
+- Carrito con descuentos por artículo y por venta, e impuesto configurable (16 % inicial).
+- Cobro en efectivo, tarjeta o transferencia, con cálculo de cambio.
+- Registro atómico de la venta y descuento de existencias.
+- Comprobante imprimible o guardable como PDF.
+
+**Inventario e historial**
+- Alta, edición, stock, precio, costo y desactivación de productos.
+- Historial con filtros por fecha, método de pago y estado de sincronización.
+
+**Offline y cuentas**
+- Datos en IndexedDB (Dexie); se puede vender sin conexión.
+- Sincronización automática con Supabase (ventas, inventario y catálogo).
+- Registro, inicio de sesión y recuperación de contraseña.
+- PIN local por cuenta para entrar sin internet (periodo de gracia de 30 días).
+- Datos separados por cuenta, en el equipo y en el servidor (RLS).
+- PWA instalable con caché del shell de la aplicación.
+
+## Tecnologías
+
+React 19 · TypeScript · Vite · React Router · Zustand · Dexie (IndexedDB) · Supabase · vite-plugin-pwa
+
+## Cómo funciona
+
+```
+UI (React) ─► Dexie / IndexedDB (una base por cuenta) ─► syncNow() ─► Supabase
+```
+
+1. Toda lectura y escritura va primero a la base local.
+2. Las ventas quedan en `pending_sync` hasta que se suben.
+3. La sincronización sube ventas, luego cambios de inventario y al final baja el catálogo remoto.
+4. Sin sesión en línea se entra con el PIN local; si pasan 30 días sin validar en línea, se vuelve a pedir internet.
+
+## Instalación
+
+Requisitos: Node.js 22 o superior y una cuenta de [Supabase](https://supabase.com) (opcional; sin ella la app funciona solo en modo local).
 
 ```bash
+git clone https://github.com/JosueUribeUgalde/Nexo.git
+cd Nexo
 npm install
+cp .env.example .env.local   # en Windows: copy .env.example .env.local
 npm run dev
 ```
 
-Validaciones disponibles:
+### Configurar Supabase
 
-```bash
-npm run lint
-npm run build
-npm run preview
+1. Crea un proyecto y copia la URL y la clave `anon` en `.env.local`:
+   ```
+   VITE_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   VITE_SUPABASE_ANON_KEY=tu-clave-anon-publica
+   VITE_SEED_DEMO=false   # true carga productos de demostración
+   ```
+2. Ejecuta [`supabase/schema.sql`](supabase/schema.sql) en **SQL Editor**.
+3. En **Authentication → URL Configuration**, agrega la URL de tu app en *Site URL* y *Redirect URLs* (necesario para recuperar contraseña).
+
+## Scripts
+
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Compila y genera la PWA |
+| `npm run preview` | Sirve el build de producción |
+| `npm run lint` | Revisa el código con ESLint |
+
+La instalación de la PWA y el service worker requieren HTTPS o `localhost`, y abrir la app una vez con conexión.
+
+## Estructura
+
+```
+src/
+├── components/   componentes reutilizables
+├── db/           base local (Dexie), modelos y lógica de ventas
+├── hooks/        sesión y sincronización
+├── layouts/      layout principal
+├── lib/          Supabase y acceso local (PIN)
+├── pages/        Ventas, Inventario, Historial, Login
+├── services/     sincronización con Supabase
+└── store/        carrito (Zustand)
+supabase/schema.sql   tablas, políticas RLS y trigger de stock
 ```
 
-La PWA se genera con el build de producción. La instalación y el service worker requieren HTTPS o `localhost`; primero hay que abrir la aplicación con conexión para cachear su shell.
+## Hoja de ruta
 
-## Funciones actuales
+- [ ] Reportes (ventas por día, productos más vendidos, utilidad)
+- [ ] Cierre de caja por turno
+- [ ] Devoluciones y cancelaciones
+- [ ] Alertas de stock bajo y escáner por cámara
+- [ ] Roles (dueño y cajero)
+- [ ] Pruebas automatizadas
 
-- Búsqueda de productos por nombre y SKU, filtros de categoría y escáner USB tipo teclado.
-- Catálogo local: alta, edición, stock, precio, costo y desactivación de productos.
-- Carrito con cantidad, descuentos por artículo y por venta, e impuesto configurable (16% inicial).
-- Cobro en efectivo, tarjeta o transferencia; cálculo de cambio para efectivo.
-- Registro local atómico de la venta y descuento de existencias; estado inicial `pending_sync`.
-- Historial local con filtros por fecha, método de pago y estado de sincronización.
-- Comprobante imprimible o guardable como PDF desde el diálogo de impresión del navegador.
-- Indicador global de conexión, manifest instalable y caché del shell de la aplicación.
+## Licencia
 
-## Límites actuales
+Distribuido bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE).
 
-La sincronización con Supabase, autenticación, sincronización de cambios de inventario, escáner de cámara y control de turnos de caja todavía no están implementados. Las ventas quedan en IndexedDB con estado pendiente y permanecen allí tras recargar. El lector USB funciona como entrada de texto si termina cada lectura con Enter.
+## Autor
 
-Para probar una venta: agrega productos, selecciona método de pago, completa el cobro y revisa el comprobante. En `/historial` puedes verificar que quedó registrada y pendiente. La base local se conserva en el navegador, por lo que borrar sus datos elimina las ventas que aún no se hayan sincronizado.
-    extends: [
+Josué Uribe Ugalde · [GitHub](https://github.com/JosueUribeUgalde)
