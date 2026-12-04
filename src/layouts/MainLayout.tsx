@@ -5,7 +5,8 @@ import { useSession } from '../hooks/useSession'
 import { useSync } from '../hooks/useSync'
 import { supabase } from '../lib/supabase'
 import { hasLocalPin, setLocalPin, verifyLocalPin } from '../lib/localAccess'
-import { setActiveUser } from '../db/database'
+import { initializeDatabase, setActiveUser, setDemoDatabase } from '../db/database'
+import { enterDemo, exitDemo, isDemoMode } from '../lib/demo'
 import LoginPage from '../pages/LoginPage'
 import './MainLayout.css'
 
@@ -20,6 +21,9 @@ const navItems = [
  * de la ruta activa (Outlet). Todas las páginas se renderizan dentro de él.
  */
 function MainLayout() {
+  const [demo] = useState(isDemoMode)
+  const [demoReady, setDemoReady] = useState(false)
+  const [demoError, setDemoError] = useState('')
   const [isOnline, setIsOnline] = useState(navigator.onLine)
   const { session, ready, localUnlocked, unlockLocal, lock, recovery, finishRecovery } = useSession()
   const [pinDraft, setPinDraft] = useState('')
@@ -29,6 +33,16 @@ function MainLayout() {
   const activeUserId = session?.user.id ?? localUnlocked
   const hasAccess = Boolean(activeUserId)
   const { syncing, error: syncError, run: runSync } = useSync(Boolean(supabase && session))
+
+  useEffect(() => {
+    if (!demo) return
+    let mounted = true
+    setDemoDatabase()
+    initializeDatabase()
+      .then(() => { if (mounted) setDemoReady(true) })
+      .catch(() => { if (mounted) setDemoError('No se pudo abrir el almacenamiento de la demo.') })
+    return () => { mounted = false }
+  }, [demo])
 
   async function savePin() {
     if (!activeUserId) return
@@ -58,13 +72,15 @@ function MainLayout() {
   }, [])
 
   if (!ready) return null
+  if (demo && demoError) return <div className="sales-alert sales-alert--error" role="alert">{demoError} <button onClick={exitDemo} type="button">Salir de la demo</button></div>
+  if (demo && !demoReady) return <div role="status">Preparando demo…</div>
   if (supabase && (recovery || !hasAccess)) {
     return <LoginPage onLocalUnlock={unlockLocal} onRecoveryDone={finishRecovery} recovery={recovery} />
   }
 
   // La base local cambia con la cuenta activa antes de renderizar las páginas.
-  setActiveUser(supabase ? activeUserId : null)
-  const userHasPin = activeUserId ? hasLocalPin(activeUserId) : true
+  if (!demo) setActiveUser(supabase ? activeUserId : null)
+  const userHasPin = !demo && activeUserId ? hasLocalPin(activeUserId) : true
 
   return (
     <div className="app-shell" key={activeUserId ?? 'local'}>
@@ -84,6 +100,9 @@ function MainLayout() {
             </NavLink>
           ))}
         </nav>
+        {!supabase && !demo && (
+          <button className="app-sidebar__link app-sidebar__demo" onClick={enterDemo} type="button">Probar demo</button>
+        )}
         {supabase && activeUserId && (
           <button className="app-sidebar__link" onClick={() => setShowPin((value) => !value)} title={pinMsg} type="button">
             {userHasPin ? 'Cambiar PIN offline' : 'Crear PIN offline'}
@@ -103,13 +122,19 @@ function MainLayout() {
             <LogOut size={16} /> Cerrar sesión
           </button>
         )}
+        {demo && (
+          <button className="app-sidebar__link app-sidebar__logout" onClick={exitDemo} type="button">
+            <LogOut size={16} /> Salir de la demo
+          </button>
+        )}
       </aside>
       <main className="app-content">
+        {demo && <div className="demo-notice" role="status"><strong>Modo demo:</strong> datos de ejemplo guardados solo en este navegador; no se sincronizan con Supabase.</div>}
         <div aria-live="polite" className={isOnline ? 'network-status' : 'network-status network-status--offline'}>
           {isOnline ? <Wifi size={16} /> : <WifiOff size={16} />}
           <span>{isOnline ? 'En línea' : 'Sin conexión'}</span>
           <i />
-          <span>{isOnline ? 'Datos locales protegidos' : 'Las ventas siguen disponibles'}</span>
+          <span>{demo ? 'Datos de ejemplo' : isOnline ? 'Datos locales protegidos' : 'Las ventas siguen disponibles'}</span>
           {supabase && (
             <button aria-label="Sincronizar ahora" className="sync-button" disabled={syncing || !isOnline} onClick={() => void runSync()} title={syncError || 'Sincronizar ahora'} type="button">
               <RefreshCw className={syncing ? 'spin' : ''} size={15} />

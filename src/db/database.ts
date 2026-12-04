@@ -18,15 +18,25 @@ class NexoDatabase extends Dexie {
 
 const LEGACY_DB = 'nexopos'
 const LEGACY_CLAIMED_KEY = 'nexopos.legacyClaimedBy'
+const DEMO_DB = 'nexopos-demo-preview'
 
 let activeUserId: string | null = null
 let current = new NexoDatabase(LEGACY_DB)
+let demoMode = false
 
 /** Cada cuenta tiene su propia base IndexedDB; se cambia antes de renderizar las páginas. */
 export function setActiveUser(userId: string | null) {
-  if (userId === activeUserId) return
+  if (userId === activeUserId && !demoMode) return
+  demoMode = false
   activeUserId = userId
   current = new NexoDatabase(userId ? `${LEGACY_DB}-${userId}` : LEGACY_DB)
+}
+
+export function setDemoDatabase() {
+  if (demoMode) return
+  demoMode = true
+  activeUserId = null
+  current = new NexoDatabase(DEMO_DB)
 }
 
 // Proxy para que el resto del código siga usando `database.products`, etc.
@@ -71,8 +81,17 @@ const initialProducts: Product[] = [
 
 export async function initializeDatabase(): Promise<Product[]> {
   await database.open()
-  await claimLegacyData()
-  if (import.meta.env.VITE_SEED_DEMO === 'true' && await database.products.count() === 0) {
+  if (demoMode) {
+    await database.transaction('rw', database.products, database.settings, async () => {
+      if (!(await database.settings.get('demoInitialized'))) {
+        await database.products.bulkAdd(initialProducts)
+        await database.settings.put({ key: 'demoInitialized', value: 1 })
+      }
+    })
+  } else {
+    await claimLegacyData()
+  }
+  if (!demoMode && import.meta.env.VITE_SEED_DEMO === 'true' && await database.products.count() === 0) {
     await database.products.bulkAdd(initialProducts)
   }
   if (!(await database.settings.get('taxRate'))) {

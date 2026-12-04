@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import PasswordInput from '../components/PasswordInput'
 import { supabase } from '../lib/supabase'
 import { GRACE_DAYS, getPinProfiles, graceDaysLeft, verifyLocalPin } from '../lib/localAccess'
+import { enterDemo } from '../lib/demo'
 import './LoginPage.css'
 
 type Mode = 'login' | 'register' | 'forgot'
@@ -154,6 +155,8 @@ function LoginPage({ onLocalUnlock, recovery, onRecoveryDone }: LoginPageProps) 
           <label>Contraseña<PasswordInput autoComplete="current-password" onChange={setPassword} value={password} /></label>
           {feedback}
           <button disabled={loading} type="submit">{loading ? 'Entrando…' : 'Entrar'}</button>
+          <button className="login-demo" onClick={enterDemo} type="button">Probar demo sin iniciar sesión</button>
+          <small>Datos de ejemplo guardados solo en este navegador.</small>
           <div className="login-links">
             <button onClick={() => switchMode('forgot')} type="button">¿Olvidaste tu contraseña?</button>
             <button onClick={() => switchMode('register')} type="button">Crear cuenta</button>

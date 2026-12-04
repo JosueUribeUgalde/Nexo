@@ -51,9 +51,15 @@ UI (React) ─► Dexie / IndexedDB (una base por cuenta) ─► syncNow() ─�
 3. La sincronización sube ventas, luego cambios de inventario y al final baja el catálogo remoto.
 4. Sin sesión en línea se entra con el PIN local; si pasan 30 días sin validar en línea, se vuelve a pedir internet.
 
+## Demo
+
+Selecciona **Probar demo sin iniciar sesión** en la pantalla de acceso para explorar ventas, inventario e historial con productos de ejemplo. Si Supabase no está configurado, usa **Probar demo** en la barra lateral.
+
+La demo usa una base independiente en IndexedDB: los productos y ventas de prueba permanecen en ese navegador, no se mezclan con cuentas reales ni se envían a Supabase. Se pueden perder si se borran los datos del navegador. Para volver a la aplicación normal, selecciona **Salir de la demo**.
+
 ## Instalación
 
-Requisitos: Node.js 22 o superior y una cuenta de [Supabase](https://supabase.com) (opcional; sin ella la app funciona solo en modo local).
+Requisitos: Node.js 20.19+ o 22.12+ y una cuenta de [Supabase](https://supabase.com) (opcional; sin ella la app funciona solo en modo local).
 
 ```bash
 git clone https://github.com/JosueUribeUgalde/Nexo.git
@@ -84,6 +90,8 @@ npm run dev
 | `npm run lint` | Revisa el código con ESLint |
 
 La instalación de la PWA y el service worker requieren HTTPS o `localhost`, y abrir la app una vez con conexión.
+
+Para desplegar en Vercel, configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en **Settings → Environment Variables** para el entorno Production si deseas habilitar cuentas y sincronización. Usa la clave pública `anon`, nunca la clave `service_role`, y vuelve a desplegar después de cambiar las variables. Agrega la URL de Vercel a la configuración de redirecciones de Supabase. Sin esas variables siguen disponibles el modo local y el botón de demo. `vercel.json` permite abrir directamente las rutas de la aplicación.
 
 ## Estructura
 

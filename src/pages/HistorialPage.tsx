@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { CalendarDays, CircleAlert, ReceiptText } from 'lucide-react'
 import { database } from '../db/database'
 import type { PaymentMethod, Sale, SyncStatus } from '../db/models'
+import { isDemoMode } from '../lib/demo'
 import './HistorialPage.css'
 
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 const paymentLabels: Record<PaymentMethod, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia' }
 
 function HistorialPage() {
+  const demo = isDemoMode()
   const [sales, setSales] = useState<Sale[]>([])
   const [date, setDate] = useState('')
   const [syncStatus, setSyncStatus] = useState<SyncStatus | 'all'>('all')
@@ -40,12 +42,12 @@ function HistorialPage() {
       <div className="history-summary">
         <div><span>Ventas filtradas</span><strong>{filteredSales.length}</strong></div>
         <div><span>Total vendido</span><strong>{currency.format(filteredTotal)}</strong></div>
-        <div><span>Pendientes de sincronizar</span><strong className={pendingCount ? 'pending-count' : ''}>{pendingCount}</strong></div>
+        <div><span>{demo ? 'Ventas de prueba locales' : 'Pendientes de sincronizar'}</span><strong className={!demo && pendingCount ? 'pending-count' : ''}>{demo ? filteredSales.length : pendingCount}</strong></div>
       </div>
 
       <div className="history-filters">
         <label><CalendarDays size={16} /><span>Fecha</span><input aria-label="Filtrar por fecha" onChange={(event) => setDate(event.target.value)} type="date" value={date} /></label>
-        <label><span>Sincronización</span><select aria-label="Filtrar por estado de sincronización" onChange={(event) => setSyncStatus(event.target.value as SyncStatus | 'all')} value={syncStatus}><option value="all">Todos los estados</option><option value="pending_sync">Pendiente</option><option value="synced">Sincronizada</option></select></label>
+        {!demo && <label><span>Sincronización</span><select aria-label="Filtrar por estado de sincronización" onChange={(event) => setSyncStatus(event.target.value as SyncStatus | 'all')} value={syncStatus}><option value="all">Todos los estados</option><option value="pending_sync">Pendiente</option><option value="synced">Sincronizada</option></select></label>}
         <label><span>Pago</span><select aria-label="Filtrar por método de pago" onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod | 'all')} value={paymentMethod}><option value="all">Todos los métodos</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="transfer">Transferencia</option></select></label>
         <button className="history-reset" onClick={() => { setDate(''); setSyncStatus('all'); setPaymentMethod('all') }} type="button">Limpiar filtros</button>
       </div>
@@ -60,7 +62,7 @@ function HistorialPage() {
                   <td><strong>{sale.id.slice(0, 8).toUpperCase()}</strong><span>{new Date(sale.createdAt).toLocaleString('es-MX')}</span></td>
                   <td><details className="history-detail"><summary>{sale.items.reduce((sum, item) => sum + item.quantity, 0)} artículos</summary><ul>{sale.items.map((item) => <li key={item.productId}>{item.quantity} × {item.productName}<span>{currency.format(item.subtotal)}</span></li>)}</ul></details></td>
                   <td>{paymentLabels[sale.paymentMethod]}</td>
-                  <td><span className={sale.syncStatus === 'synced' ? 'sync-pill sync-pill--done' : 'sync-pill'}>{sale.syncStatus === 'synced' ? 'Sincronizada' : 'Pendiente'}</span></td>
+                  <td><span className={sale.syncStatus === 'synced' ? 'sync-pill sync-pill--done' : 'sync-pill'}>{demo ? 'Solo demo' : sale.syncStatus === 'synced' ? 'Sincronizada' : 'Pendiente'}</span></td>
                   <td className="history-money"><strong>{currency.format(sale.total)}</strong></td>
                 </tr>
               ))}
